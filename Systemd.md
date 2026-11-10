@@ -4,12 +4,22 @@
 sudo ./install.sh
 ```
 
-`install.sh`:
-- checks dependencies (docker, compose; warns about missing mkcert, rclone, tailscale)
+`install.sh` (run as root, from a checkout or piped):
+- installs missing dependencies (git, docker, compose, keepassxc-cli); warns about missing mkcert, s3fs, rclone and tailscale
+- clones or updates the repo into `INSTALL_DIR` (default `/opt/anode`, branch `BRANCH`, default `master`)
+- asks for storage paths and Garage buckets, generates secrets, stores them in a KeePassXC DB
+  (`anode-service.db`), and writes `.env-local`
+- lets you pick services (`all`, or comma-separated names; non-interactive: `SERVICES=traefik,sablier,db,...`)
 - symlinks `/usr/local/bin/anode-container`, `anode-backup` and `anode-suspend` to the repo scripts
-- symlinks the repo's `*.service`, `*.target` and `*.timer` files into `/etc/systemd/system`
-- writes `anode-container@<app>.service.d/order.conf` for each app: `After=` traefik and sablier,
+- symlinks the repo's `*.service`, `*.target` and `*.timer` files into `/etc/systemd/system` and enables the selected apps
+- writes `anode-container@<app>.service.d/order.conf`: `After=` traefik and sablier,
   plus `Requires=` db/cache for apps that reference `shared-db` / `shared-cache`
+
+Include `sablier` in the selection: gated apps depend on it.
+The generated env file has no `TRAEFIK_DASHBOARD_AUTH`, `RCLONE_REMOTE` or suspend settings.
+Add them from `.env.exemple`.
+
+Tests: `bats .tests/install.bats`
 
 | Unit | Purpose |
 |---|---|
